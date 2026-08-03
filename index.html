@@ -1,11 +1,470 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Appraisal Form</title>
+<link rel="stylesheet" href="appraiselform.css">
 </head>
 <body>
-   <label for="">Name</label>
+
+<div class="wrap">
+
+  <div class="header">
+    <h1>Performance Appraisal Form</h1>
+    <p class="subtitle">Complete each section below. Your progress is saved as you fill fields in this session.</p>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0% complete</div>
+  </div>
+
+  <form id="appraisalForm">
+    <div id="sections"></div>
+
+    <div class="footer-actions">
+      <button type="button" class="reset" id="resetBtn">Reset</button>
+      <button type="submit" class="submit">Submit Appraisal</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const YN = ["Yes", "No"];
+const SEM = ["ODD", "Even"];
+const departments = ["ECE","EEE","Civil","Mechanical","CSE","Artificial Intelligence and Data Science (AIDS)","Artificial Intelligence and Machine Learning (AIML)","Computer Science and Business Systems (CSBS)","MBA","Chemistry","Physics","Mathematics","English"];
+const designations = ["Principal","Dean","CoE","Deputy CoE","Assistant to CoE","HOD","Professor","Associate Professor","Assistant Professor - SS","Assistant Professor - SG","Assistant Professor","Lab Assistant","Lab Instructor"];
+const qualLevels = ["Completed","Pursuing"];
+
+function f(type, label, opts) {
+  opts = opts || {};
+  return Object.assign({ type, label }, opts);
+}
+function sel(label, options, opts) { return f("select", label, Object.assign({ options }, opts || {})); }
+function txt(label, opts) { return f("text", label, opts || {}); }
+function num(label, opts) { return f("number", label, opts || {}); }
+function date(label, opts) { return f("date", label, opts || {}); }
+function ta(label, opts) { return f("textarea", label, opts || {}); }
+
+// ---- Section definitions ----
+const SECTIONS = [
+  { title: "General Information", type: "fields", fields: [
+    txt("Employee ID"),
+    sel("Salutation", ["Dr.","Mr.","Ms.","Mrs."]),
+    txt("Name (Initial followed by name, e.g. Sample X)"),
+    txt("Aadhar Number (12 digits)"),
+    sel("Gender", ["Male","Female"]),
+    txt("Contact Number (10 digits)"),
+    txt("Alternate Contact Number (10 digits)"),
+    f("email", "Email ID"),
+    f("file", "Photo (Passport Size)"),
+    sel("Department", departments),
+    sel("Present Designation", designations),
+    date("Date of Joining"),
+    sel("Designation at Time of Joining", designations),
+  ]},
+
+  { title: "Communication Address", type: "fields", fields: [
+    txt("Native Address (Door Number)"),
+    txt("Native Address (Street)"),
+    txt("Native Address (City)"),
+    txt("Native Address (State)"),
+    txt("Native Address (Pin Code)"),
+    sel("Current Address Same as Native", YN),
+    txt("Current Address (Door Number)"),
+    txt("Current Address (Street)"),
+    txt("Current Address (City)"),
+    txt("Current Address (State)"),
+    txt("Current Address (Pin Code)"),
+  ]},
+
+  { title: "Education Qualification", type: "fields", fields: [
+    ...["SSLC","HSC / ITI / Diploma","Under Graduate","Post Graduate"].flatMap(level => [
+      txt(level + " - Institution Name"),
+      txt(level + " - Subject / Specialization"),
+      sel(level + " - Status", qualLevels),
+      num(level + " - Start Year"),
+      num(level + " - End Year"),
+      txt(level + " - % of Marks / Grade"),
+      sel(level + " - Class Obtained", ["First","Second","Third","Fourth"]),
+    ]),
+    txt("Ph.D - Institution Name"),
+    txt("Ph.D - Guide Name"),
+    txt("Ph.D - Subject / Specialization"),
+    sel("Ph.D - Status", ["Thesis Submitted","Viva","Awarded"]),
+    num("Ph.D - Start Year"),
+    num("Ph.D - End Year"),
+  ]},
+
+  { title: "Additional Qualifications", type: "repeater", addLabel: "Add another qualification", fields: [
+    txt("Qualification Name"), txt("Institution"), num("Year")
+  ]},
+
+  { title: "Certification Courses", type: "repeater", addLabel: "Add another certification", fields: [
+    txt("Course Name"), txt("Issuing Body"), num("Year")
+  ]},
+
+  { title: "Work Experience", type: "fields", fields: [
+    sel("Do you have experience?", ["Fresher","Lateral"]),
+    num("Total Years of Experience"),
+    num("Number of Institutions Worked At"),
+  ], repeaterAfter: { addLabel: "Add work experience entry", fields: [
+    txt("Company / Institution Name"), sel("Type", ["Teaching","Non-Teaching"]), date("Start Date"), date("End Date"), txt("Reason for Relieving")
+  ]}},
+
+  { title: "Mentorship", type: "fields", fields: [
+    num("No. of Students Mentored"),
+    num("No. of Students Passed"),
+    num("No. of Students Won Co-curricular Activities"),
+    num("No. of Students Won Extra-curricular Activities"),
+  ]},
+
+  { title: "Upskill Courses", type: "fields", fields: [
+    sel("Have you upskilled yourself with new courses?", YN),
+    num("No. of Courses Learned"),
+  ], repeaterAfter: { addLabel: "Add course entry", fields: [
+    txt("Course Name"), txt("Subject"), sel("Relevant to Present Work", YN), sel("Method of Study", ["Online","Offline"]), txt("Institution Name"), date("Enrolled Date"), date("Completed Date"), txt("Impact in Work"), ta("Remarks")
+  ]}},
+
+  { title: "Upskill Tools", type: "fields", fields: [
+    sel("Have you upskilled yourself with new tools?", YN),
+    num("No. of Tools Learned"),
+  ], repeaterAfter: { addLabel: "Add tool entry", fields: [
+    txt("Tool Name"), txt("Subject"), sel("Relevant to Present Work", YN), sel("Method of Study", ["Online","Offline"]), txt("Institution Name"), date("Enrolled Date"), date("Completed Date"), txt("Impact in Work"), ta("Remarks")
+  ]}},
+
+  { title: "Students Result (Class Handled & Pass %)", type: "repeater", addLabel: "Add semester result entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Course / Lab Code"), txt("Subject / Lab Name"),
+    num("Internal 1 - No. of Students"), txt("Internal 1 - Passing %"),
+    num("Internal 2 - No. of Students"), txt("Internal 2 - Passing %"),
+    num("Internal 3 - No. of Students"), txt("Internal 3 - Passing %"),
+    num("External - No. of Students"), txt("External - Passing %"),
+  ]},
+
+  { title: "Arrear Action", type: "fields", fields: [
+    sel("Did you handle arrear students?", YN),
+  ], repeaterAfter: { addLabel: "Add arrear action entry", fields: [
+    sel("Semester", SEM), txt("Academic Year"), num("No. of Students in Arrear"), num("No. of Students Cleared"), ta("Action Taken"), ta("Student Feedback")
+  ]}},
+
+  { title: "Question Paper Set", type: "fields", fields: [
+    sel("Did you set question papers?", YN),
+  ], repeaterAfter: { addLabel: "Add question paper entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Degree"), txt("Specialization"), txt("Subject"),
+    num("Internal 1 - No. of Questions"), txt("Internal 1 - Reflected in Which External"), txt("Internal 1 - Section Type"),
+    num("Internal 2 - No. of Questions"), txt("Internal 2 - Reflected in Which External"), txt("Internal 2 - Section Type"),
+    num("Internal 3 - No. of Questions"), txt("Internal 3 - Reflected in Which External"), txt("Internal 3 - Section Type"),
+    num("Leave Days Taken"), ta("Action for Syllabus Coverage")
+  ]}},
+
+  { title: "Invigilator Duty", type: "fields", fields: [
+    sel("Have you done invigilator duty?", YN),
+    sel("Worked Internal Invigilator Duty?", YN),
+    num("Number of Times (Internal)"),
+    sel("Worked External Invigilator Duty?", YN),
+    num("Number of Times (External)"),
+  ], repeaterAfter: { addLabel: "Add invigilator duty entry", fields: [
+    txt("Academic Year"), txt("Degree"), sel("Semester", SEM), txt("Role"), sel("Theory / Practical", ["Theory","Practical"]), txt("Institution Name")
+  ]}},
+
+  { title: "Semester Results (AY-wise)", type: "repeater", addLabel: "Add semester result", fields: [
+    sel("Academic Year", ["2024-2025","2025-2026"]), sel("Semester", SEM), txt("Subject"), num("Total No. of Students"), num("No. of Students Passed")
+  ]},
+
+  { title: "Student Curricular / Extension / Professional Activities", type: "fields", fields: [
+    sel("Did you involve in any activity?", YN),
+  ], repeaterAfter: { addLabel: "Add activity entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Activity / Committee / Club Name"), txt("Event Name"),
+    num("Duration (Days)"), date("Start Date"), date("End Date"), txt("Venue"),
+    sel("Level", ["Department Level","Institution Level"]), sel("Campus", ["On Campus","Off Campus"]),
+    txt("Organizing Body"), txt("Your Role"), ta("Impact to Student"), ta("Impact to Institution"), ta("Remarks")
+  ]}},
+
+  { title: "Institution Committee Details", type: "fields", fields: [
+    sel("Did you enroll in a committee?", YN),
+  ], repeaterAfter: { addLabel: "Add committee entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Committee Name"), txt("Your Role"), ta("Activities Done"), ta("Impact to Institution"), ta("Remarks")
+  ]}},
+
+  { title: "Rapport with Industry / Community / Government Bodies", type: "fields", fields: [
+    sel("Did you build rapport with any body?", YN),
+    sel("Channel", ["Industry","Community","Society","Government"]),
+  ], repeaterAfter: { addLabel: "Add rapport entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Name of the Body"), txt("Contact Person Name"), txt("Contact Person Designation"),
+    sel("Mode of Connect", ["Online","Direct","Phone"]), ta("Impact to Your Role"), ta("Impact to Students"), ta("Impact to Institution"), ta("Remarks")
+  ]}},
+
+  { title: "TPO Activities", type: "fields", fields: [
+    sel("Did you support TPO activities?", YN),
+  ], repeaterAfter: { addLabel: "Add TPO entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Your Role"), txt("Activity / Support Given"), sel("Benefits To", ["Institution","Students","Both"]), ta("Benefit Details"), ta("Remarks")
+  ]}},
+
+  { title: "TQM", type: "fields", fields: [
+    sel("Did you involve in TQM?", YN),
+  ], repeaterAfter: { addLabel: "Add TQM entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Name of the Body"), sel("Knowledge", YN), txt("Role"), ta("Action Taken")
+  ]}},
+
+  { title: "Revenue Generation", type: "fields", fields: [
+    sel("Did you involve in revenue generation activities?", YN),
+  ], repeaterAfter: { addLabel: "Add revenue entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Activity Name"), txt("Your Role"), num("Total Amount Generated"), num("Expenses Incurred"), num("Incentive Amount")
+  ]}},
+
+  { title: "Admission Contribution", type: "fields", fields: [
+    sel("Did you contribute to admissions?", YN),
+    txt("Your Role in Admission Committee"),
+    ta("Work Carried Out"),
+    num("How Many Admissions Made"),
+  ], repeaterAfter: { addLabel: "Add admission entry", fields: [
+    txt("Academic Year"), txt("Student Name"), sel("Graduate", ["UG","PG"]), txt("Specialization"), sel("Student Status", ["Studying","Discontinued"]), ta("Effort Taken")
+  ]}},
+
+  { title: "College Key Events Attendance", type: "fields", fields:
+    ["College Day","Graduation Day","Sports Day","International Conference","AU Visit","NAAC Mock Visit","NAAC Visit","Teachers Day","National Level Conferences","Solamalai Bazaar","Viyugam","Admission Appreciation Meeting"]
+      .flatMap(evt => [ sel(evt + " - Attendance", ["Present","Absent"]), sel(evt + " - Day Status", ["Half","Full"]) ])
+  },
+
+  { title: "Financial Support from Institution", type: "fields", fields: [
+    sel("Did you receive financial support?", YN),
+  ], repeaterAfter: { addLabel: "Add financial support entry", fields: [
+    sel("Particulars", ["Professional Body","Membership","FDP","Seminars","Conferences","Seed Money for Research","Others"]),
+    date("Date"), num("Amount Received"), txt("Academic Year"), sel("Semester", SEM)
+  ]}},
+
+  { title: "Student Guidance on Research", type: "fields", fields: [
+    sel("Did you guide students for research?", YN),
+    num("If Yes, How Many Students"),
+  ], repeaterAfter: { addLabel: "Add research guidance entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Student Name"), txt("Sponsorship (if any)"), sel("Degree", ["UG","PG"]),
+    txt("Subject"), sel("Year of Study", ["First","Second","Third","Final"]), txt("Broad Area"), txt("Collaboration (if any)"), sel("Status", ["Live","Completed"])
+  ]}},
+
+  { title: "Ph.D Guideship Details", type: "fields", fields: [
+    sel("Do you have guideship?", YN),
+    txt("Academic Year"),
+    sel("Semester", SEM),
+    num("Guideship Applied (Number)"),
+    num("Guideship Received (Number)"),
+    txt("Guideship University Name"),
+  ]},
+
+  { title: "Ph.D Guidance Details", type: "fields", fields: [
+    sel("Did you guide Ph.D students?", YN),
+  ], repeaterAfter: { addLabel: "Add Ph.D guidance entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Student Name"), num("Year of Registration"), num("Year of Submission"),
+    txt("Broad Area"), txt("Collaboration (if any)"), sel("Status", ["Live","Completed"]), txt("Sponsorship (if any)")
+  ]}},
+
+  { title: "Sponsored / Extra Mural Funded Activities", type: "fields", fields: [
+    sel("Did you receive funding?", YN),
+    sel("Fund Received For", ["Research","Innovation","Consultancy","Skill-based Schemes","Other Schemes"]),
+  ], repeaterAfter: { addLabel: "Add funded activity entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Title of Research"), date("Research From"), date("Research To"),
+    txt("Funding Agency Name"), num("Total Fund Amount"), num("Total Amount Received"), num("Balance to be Received"),
+    txt("Work Status"), txt("Submission Report / Accounts Status"), sel("Completion Status", ["Submission","Closed"])
+  ]}},
+
+  { title: "Training / Learning Program Attended", type: "fields", fields: [
+    sel("Have you attended any training program?", YN),
+    num("Number Attended"),
+  ], repeaterAfter: { addLabel: "Add training attended entry", fields: [
+    sel("Program Type", ["Seminar","Conference","Workshop","FDP","Training Program","Webinar"]),
+    txt("Academic Year"), sel("Semester", SEM), txt("Title of the Program"), date("Start Date"), date("End Date"),
+    txt("Organizing Body"), txt("Venue"), sel("Mode", ["Online","Offline"]), ta("Impact to Student"), ta("Impact to Career"), ta("Impact to Institution")
+  ]}},
+
+  { title: "Training / Learning Program Organized", type: "fields", fields: [
+    sel("Have you organized any training program?", YN),
+    num("Number Organized"),
+  ], repeaterAfter: { addLabel: "Add training organized entry", fields: [
+    sel("Program Type", ["Seminar","Conference","Workshop","FDP","Training Program","Webinar"]),
+    txt("Academic Year"), sel("Semester", SEM), sel("Organized For", ["Teaching Staff","Students","Non-Teaching Staff"]),
+    txt("Title of the Program"), date("Start Date"), date("End Date"), txt("Organizing Body"), txt("Venue"),
+    sel("Mode", ["Online","Offline"]), txt("Sponsoring Agency"), txt("Your Role"),
+    num("No. of Beneficiaries (Internal)"), num("No. of Beneficiaries (External)"),
+    ta("Impact to Student"), ta("Impact to Career"), ta("Impact to Institution")
+  ]}},
+
+  { title: "Research Grant", type: "fields", fields: [
+    sel("Applied for or received research grant?", YN),
+    num("Grant Applied < 10 Lakhs"),
+    num("Grant Applied > 10 Lakhs"),
+    num("Grant Received < 10 Lakhs"),
+    num("Grant Received > 10 Lakhs"),
+  ]},
+
+  { title: "Paper Presentations", type: "fields", fields: [
+    sel("Did you present a paper?", YN),
+    num("Number Presented"),
+  ], repeaterAfter: { addLabel: "Add paper presentation entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), sel("Presented At", ["Seminar","Conference"]), txt("Event Name"), date("Date"),
+    sel("Presented By", ["Self","Students"]), txt("Title of the Paper"), sel("Presentation Mode", ["Oral","Poster"]),
+    sel("Level", ["Regional","State","National","International"]), txt("Venue"), sel("In Proceedings / Journal", YN),
+    sel("Full Paper or Abstract", ["Full Paper","Abstract"]), txt("Bibliographic Details"), ta("Impact to Student"), ta("Impact to Career")
+  ]}},
+
+  { title: "Journal Publications", type: "fields", fields: [
+    sel("Did you publish a journal?", YN),
+    num("Number Published"),
+  ], repeaterAfter: { addLabel: "Add journal publication entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), sel("Journal Method", ["Referred","Non-referred"]),
+    sel("Journal Type", ["SCI","Scopus","WoS","SciDirect","PubMed","UGC Care","AU Annexure 1","AU Annexure 2"]),
+    sel("Index Level", ["CI","H"]), txt("Title of the Paper"), txt("Journal Reference"), txt("Impact Factor")
+  ]}},
+
+  { title: "Book / Chapter Publications", type: "fields", fields: [
+    sel("Did you publish a book / chapter?", YN),
+    num("Number Published"),
+  ], repeaterAfter: { addLabel: "Add publication entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), sel("Published", ["Book","Chapter"]), txt("Published On"),
+    txt("Title"), txt("Subject"), txt("ISBN"), txt("Publisher"), num("Published Year"), ta("Impact")
+  ]}},
+
+  { title: "Patents", type: "fields", fields: [
+    sel("Do you have patents?", YN),
+    num("Number of Patents"),
+  ], repeaterAfter: { addLabel: "Add patent entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Name of the Patent"), txt("Patent Type"),
+    sel("Patent Status", ["Filed","Published","Granted"]), ta("Impact")
+  ]}},
+
+  { title: "Memberships", type: "fields", fields: [
+    sel("Did you enroll in memberships?", YN),
+    num("Number of Memberships"),
+    sel("Membership With", ["Professional Bodies","Technical Committees","Technical Forum","Academic Bodies"]),
+  ], repeaterAfter: { addLabel: "Add membership entry", fields: [
+    txt("Academic Year"), sel("Semester", SEM), txt("Name of the Body"), txt("Level of Membership"), date("Last Date of Renewal"), ta("Impact")
+  ]}},
+
+  { title: "Appreciation", type: "fields", fields: [
+    sel("Did you receive appreciation?", YN),
+    num("Number Received"),
+  ], repeaterAfter: { addLabel: "Add appreciation entry", fields: [
+    sel("Appreciation Type", ["Honors","Awards","Recognition"]), sel("Received", ["On Campus","Off Campus"]),
+    txt("Academic Year"), sel("Semester", SEM), txt("Name of the Appreciation"), txt("Event Name"), txt("Appreciation Agency"), date("Date")
+  ]}},
+
+  { title: "Other Activities & Future Contribution", type: "fields", fields: [
+    ta("Any other co-curricular or extra-curricular activities (name, role, impact, remarks)"),
+    ta("Future contributions (activity name, implementation duration, impact, remarks)"),
+    ta("How can the Institution make more use of your academic/administrative talents?"),
+    sel("Do you currently work after hours for the institution's overall development?", YN),
+    txt("Employee Worksheet Updating"),
+    txt("File In-charge Details"),
+    ta("Two practices followed in our Institution as per NEP"),
+    ta("Two practices we need to follow as per NEP"),
+    ta("Three practices you plan to follow to align with NEP / AICTE / UGC norms"),
+    ta("General Remarks"),
+  ]},
+];
+
+// ---- Render ----
+const container = document.getElementById("sections");
+let fieldCounter = 0;
+let totalFields = 0;
+
+function renderFieldHTML(field, uid) {
+  const id = "f_" + uid;
+  totalFields++;
+  let inputHTML = "";
+  if (field.type === "select") {
+    const opts = field.options.map(o => `<option>${o}</option>`).join("");
+    inputHTML = `<select id="${id}" data-track><option value="">Select...</option>${opts}</select>`;
+  } else if (field.type === "textarea") {
+    inputHTML = `<textarea id="${id}" data-track placeholder="Enter details"></textarea>`;
+  } else if (field.type === "file") {
+    inputHTML = `<input type="file" id="${id}" data-track>`;
+  } else {
+    inputHTML = `<input type="${field.type}" id="${id}" data-track placeholder="Enter ${field.label.toLowerCase()}">`;
+  }
+  return `<div class="field"><label for="${id}">${field.label}</label>${inputHTML}</div>`;
+}
+
+function renderEntryHTML(fields, entryIndex) {
+  const rows = fields.map(fl => renderFieldHTML(fl, ++fieldCounter)).join("");
+  return `<div class="entry">
+    <div class="entry-head"><span>Entry ${entryIndex}</span><button type="button" class="remove-btn" onclick="this.closest('.entry').remove(); updateProgress();">Remove</button></div>
+    ${rows}
+  </div>`;
+}
+
+SECTIONS.forEach((section, sIdx) => {
+  const sectionId = "sec_" + sIdx;
+  let bodyHTML = "";
+
+  if (section.type === "fields") {
+    bodyHTML += section.fields.map(fl => renderFieldHTML(fl, ++fieldCounter)).join("");
+  }
+
+  if (section.type === "repeater") {
+    bodyHTML += `<div class="entries" id="${sectionId}_entries">
+      ${renderEntryHTML(section.fields, 1)}
+    </div>
+    <button type="button" class="add-btn" data-fields='${JSON.stringify(section.fields)}' data-target="${sectionId}_entries" onclick="addEntry(this)">+ ${section.addLabel}</button>`;
+  }
+
+  if (section.repeaterAfter) {
+    bodyHTML += `<div class="entries" id="${sectionId}_entries">
+      ${renderEntryHTML(section.repeaterAfter.fields, 1)}
+    </div>
+    <button type="button" class="add-btn" data-fields='${JSON.stringify(section.repeaterAfter.fields)}' data-target="${sectionId}_entries" onclick="addEntry(this)">+ ${section.repeaterAfter.addLabel}</button>`;
+  }
+
+  const html = `<div class="section" id="${sectionId}">
+    <div class="section-head" onclick="toggleSection('${sectionId}')">
+      <div class="section-title"><span class="section-num">${String(sIdx + 1).padStart(2,'0')}</span>${section.title}</div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body">${bodyHTML}</div>
+  </div>`;
+
+  container.insertAdjacentHTML("beforeend", html);
+});
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle("open");
+}
+
+let entryCounters = {};
+function addEntry(btn) {
+  const fields = JSON.parse(btn.getAttribute("data-fields"));
+  const targetId = btn.getAttribute("data-target");
+  const target = document.getElementById(targetId);
+  entryCounters[targetId] = (entryCounters[targetId] || 1) + 1;
+  target.insertAdjacentHTML("beforeend", renderEntryHTML(fields, entryCounters[targetId]));
+  updateProgress();
+}
+
+function updateProgress() {
+  const trackables = document.querySelectorAll("[data-track]");
+  let filled = 0;
+  trackables.forEach(el => {
+    if (el.type === "file") { if (el.files && el.files.length) filled++; }
+    else if (el.value && el.value.trim() !== "") filled++;
+  });
+  const pct = trackables.length ? Math.round((filled / trackables.length) * 100) : 0;
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressLabel").textContent = pct + "% complete";
+}
+
+container.addEventListener("input", updateProgress);
+container.addEventListener("change", updateProgress);
+
+document.getElementById("sec_0").classList.add("open");
+updateProgress();
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Reset the entire form? All entered data will be lost.")) {
+    document.getElementById("appraisalForm").reset();
+    updateProgress();
+  }
+});
+
+document.getElementById("appraisalForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  alert("Form submitted. (Connect this to your backend to save the data.)");
+});
+</script>
+
 </body>
 </html>
