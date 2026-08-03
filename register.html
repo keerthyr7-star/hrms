@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Employee Registration</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="card">
+    <h1>Registration Form</h1>
+    <p class="subtitle">Fill in your details to complete registration.</p>
+
+    <form action="" id="regForm">
+      <div class="field">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter your full name" required>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="Enter your email address" required>
+      </div>
+
+      <div class="field">
+        <label for="salutation">Salutation</label>
+        <select id="salutation" required>
+          <option value="">Select your salutation</option>
+          <option>Mr</option>
+          <option>Ms</option>
+          <option>Mrs</option>
+          <option>Dr</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="empId">Employee ID</label>
+        <input type="text" id="empId" placeholder="Enter your employee ID" required>
+      </div>
+
+      <div class="field">
+        <label for="contact">Contact Number</label>
+        <input type="tel" id="contact" placeholder="Enter your contact number" required>
+      </div>
+
+      <div class="field">
+        <label for="dept">Department</label>
+        <input type="text" id="dept" placeholder="Enter your department" required>
+      </div>
+
+      <div class="field">
+        <label for="designation">Present Designation</label>
+        <input type="text" id="designation" placeholder="Enter your designation" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm Password</label>
+        <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
+      </div>
+
+      <div class="row">
+        <button type="reset">Reset</button>
+        <button type="submit">Register</button>
+      </div>
+    </form>
+  </div>
+
+</body>
+</html>
